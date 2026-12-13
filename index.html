@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Admin — Manajemen Pengguna & Pemantauan Login</title>
+  <style>
+    :root { --bg: #f1f5f9; --card: #ffffff; --primary: #4f46e5; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
+    .login-box { max-width: 410px; margin: 60px auto; background: var(--card); padding: 28px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+    .dashboard { max-width: 1180px; margin: 0 auto; display: none; }
+    h1 { font-size: 1.25rem; margin-bottom: 4px; }
+    p.sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
+    button { padding: 10px 15px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+    button:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-sm { padding: 5px 9px; font-size: 0.75rem; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-info { background: #e0e7ff; color: #3730a3; }
+    .btn-warn { background: #fef3c7; color: #92400e; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+    .grid-form { display: grid; grid-template-columns: 1.2fr 1fr 1fr 0.8fr auto; gap: 10px; align-items: end; }
+    @media (max-width: 820px) { .grid-form { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f8fafc; font-size: 0.74rem; text-transform: uppercase; color: var(--muted); }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; display: inline-block; }
+    .active { background: #dcfce7; color: #166534; }
+    .suspended { background: #fee2e2; color: #991b1b; }
+    .map-link { color: #4f46e5; text-decoration: none; font-weight: 600; font-size: 0.78rem; }
+    .map-link:hover { text-decoration: underline; }
+    .msg { font-size: 0.82rem; margin-top: 10px; }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR LOGIN ADMIN -->
+  <div id="loginView" class="login-box">
+    <h1>Portal Admin Terpisah</h1>
+    <p class="sub">Kelola akun guru, pantau lokasi &amp; jumlah login, serta atur batas gawai.</p>
+    <div class="field"><label>Username Admin</label><input type="text" id="admUser" placeholder="admin" /></div>
+    <div class="field"><label>Password</label><input type="password" id="admPass" placeholder="••••••••" /></div>
+    <button class="btn-primary" id="btnAdminLogin">Masuk sebagai Admin</button>
+    <button class="btn-outline" id="btnInitFirst" style="width:100%; margin-top:8px;">Setup Admin Pertama Kali</button>
+    <div id="loginMsg" class="msg" style="color:#dc2626;"></div>
+  </div>
+
+  <!-- DASHBOARD ADMIN -->
+  <div id="dashView" class="dashboard">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
+      <div>
+        <h1>Dashboard Manajemen Pengguna &amp; Aktivitas</h1>
+        <p class="sub" style="margin:0;">Setiap akun guru otomatis dikunci pada gawai pertama yang digunakan untuk login.</p>
+      </div>
+      <button class="btn-outline" id="btnLogout">Keluar</button>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:1rem; margin-bottom:12px;">Daftarkan Akun Guru Baru</h2>
+      <div class="grid-form">
+        <div><label>Nama Lengkap</label><input type="text" id="newNama" placeholder="Dra. Siti Aminah" /></div>
+        <div><label>Username / Email</label><input type="text" id="newUser" placeholder="siti.guru" /></div>
+        <div><label>Password</label><input type="text" id="newPass" placeholder="guru123" /></div>
+        <div><label>Peran</label><select id="newRole"><option value="user">Guru (User)</option><option value="admin">Admin</option></select></div>
+        <button class="btn-primary" id="btnAddUser" style="width:auto;">+ Daftarkan</button>
+      </div>
+      <div id="dashMsg" class="msg" style="color:#059669;"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h2 style="font-size:1rem;">Daftar Akun &amp; Log Aktivitas (<span id="userCount">0</span>)</h2>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="searchUser" placeholder="Cari nama/username..." style="padding:6px 10px; font-size:0.82rem; width:210px;" />
+          <button class="btn-outline btn-sm" id="btnRefresh">Muat Ulang</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Pengguna</th>
+              <th>Status</th>
+              <th>Total Login</th>
+              <th>Login Terakhir &amp; Posisi</th>
+              <th>Gawai Terikat</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "GANTI_DENGAN_URL_APPS_SCRIPT_ANDA";
+    let adminToken = sessionStorage.getItem("gp_admin_token") || "";
+    let cachedUsers = [];
+
+    async function apiCall(payload) {
+      const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
+      return await res.json();
+    }
+
+    document.getElementById("btnInitFirst").addEventListener("click", async () => {
+      const username = document.getElementById("admUser").value.trim();
+      const password = document.getElementById("admPass").value.trim();
+      const msg = document.getElementById("loginMsg");
+      if (!username || !password) {
+        msg.textContent = "Isi username dan password di atas terlebih dahulu.";
+        return;
+      }
+      msg.textContent = "Mendaftarkan admin pertama...";
+      const res = await apiCall({ action: "init_admin", username, password, nama: "Super Admin" });
+      msg.style.color = res.ok ? "#059669" : "#dc2626";
+      msg.textContent = res.message;
+    });
+
+    document.getElementById("btnAdminLogin").addEventListener("click", async () => {
+      const username = document.getElementById("admUser").value.trim();
+      const password = document.getElementById("admPass").value.trim();
+      const msg = document.getElementById("loginMsg");
+      msg.style.color = "#475569";
+      msg.textContent = "Memverifikasi akun admin...";
+      const res = await apiCall({ action: "login", username, password, role: "admin" });
+      if (res.ok) {
+        adminToken = res.token;
+        sessionStorage.setItem("gp_admin_token", adminToken);
+        showDashboard();
+      } else {
+        msg.style.color = "#dc2626";
+        msg.textContent = res.message;
+      }
+    });
+
+    function showDashboard() {
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("dashView").style.display = "block";
+      loadUsers();
+    }
+
+    async function loadUsers() {
+      const res = await apiCall({ action: "admin_list_users", token: adminToken });
+      if (!res.ok) { logout(); return; }
+      cachedUsers = res.users;
+      renderUserTable();
+    }
+
+    function formatLocationCell(locStr) {
+      const match = String(locStr).match(/^(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
+      if (match) {
+        const mapsUrl = `https://www.google.com/maps?q=${match[1]},${match[2]}`;
+        return `<div>${locStr}</div><a class="map-link" href="${mapsUrl}" target="_blank" rel="noopener">Lihat di Peta &rarr;</a>`;
+      }
+      return `<span style="color:#64748b;">${locStr}</span>`;
+    }
+
+    function renderUserTable() {
+      const keyword = document.getElementById("searchUser").value.trim().toLowerCase();
+      const filtered = cachedUsers.filter(u =>
+        String(u.nama).toLowerCase().includes(keyword) ||
+        String(u.username).toLowerCase().includes(keyword)
+      );
+      document.getElementById("userCount").textContent = filtered.length;
+      const tbody = document.getElementById("userTableBody");
+      tbody.innerHTML = "";
+
+      filtered.forEach(u => {
+        const deviceInfo = u.devices && u.devices.length
+          ? u.devices.map(d => `<div><strong>${d.label}</strong><br><span style="font-size:0.72rem;color:#64748b;">${d.id}</span></div>`).join("")
+          : `<span style="color:#94a3b8;">Belum terikat</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${u.nama}</strong><br><code>${u.username}</code> (${u.role})</td>
+          <td><span class="badge ${u.status}">${u.status}</span></td>
+          <td><strong>${u.loginCount}x</strong></td>
+          <td><div style="font-size:0.76rem;color:#475569;margin-bottom:2px;">${u.lastLogin}</div>${formatLocationCell(u.lastLocation)}</td>
+          <td>${deviceInfo}</td>
+          <td style="display:flex; gap:5px; flex-wrap:wrap; max-width:210px;">
+            <button class="btn-outline btn-sm" onclick="toggleUser('${u.username}')">${u.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+            <button class="btn-info btn-sm" onclick="resetDevices('${u.username}')">Reset Gawai</button>
+            <button class="btn-warn btn-sm" onclick="resetPass('${u.username}')">Reset Sandi</button>
+            <button class="btn-danger btn-sm" onclick="deleteUser('${u.username}')">Hapus</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("searchUser").addEventListener("input", renderUserTable);
+
+    document.getElementById("btnAddUser").addEventListener("click", async () => {
+      const nama = document.getElementById("newNama").value.trim();
+      const username = document.getElementById("newUser").value.trim();
+      const password = document.getElementById("newPass").value.trim();
+      const role = document.getElementById("newRole").value;
+      const msg = document.getElementById("dashMsg");
+      msg.style.color = "#475569";
+      msg.textContent = "Menyimpan...";
+
+      const res = await apiCall({ action: "admin_add_user", token: adminToken, nama, username, password, role });
+      msg.style.color = res.ok ? "#059669" : "#dc2626";
+      msg.textContent = res.message;
+      if (res.ok) {
+        document.getElementById("newNama").value = "";
+        document.getElementById("newUser").value = "";
+        document.getElementById("newPass").value = "";
+        loadUsers();
+      }
+    });
+
+    window.toggleUser = async (targetUsername) => {
+      await apiCall({ action: "admin_toggle_status", token: adminToken, targetUsername });
+      loadUsers();
+    };
+
+    window.resetDevices = async (targetUsername) => {
+      if (!confirm("Reset ikatan gawai untuk " + targetUsername + "? Guru tersebut akan bisa login dari gawai baru.")) return;
+      const res = await apiCall({ action: "admin_reset_devices", token: adminToken, targetUsername });
+      alert(res.message);
+      loadUsers();
+    };
+
+    window.resetPass = async (targetUsername) => {
+      const newPassword = prompt("Masukkan password baru untuk " + targetUsername + " (minimal 4 karakter):");
+      if (!newPassword) return;
+      const res = await apiCall({ action: "admin_reset_password", token: adminToken, targetUsername, newPassword });
+      alert(res.message);
+    };
+
+    window.deleteUser = async (targetUsername) => {
+      if (!confirm("Yakin ingin menghapus akun " + targetUsername + " secara permanen?")) return;
+      await apiCall({ action: "admin_delete_user", token: adminToken, targetUsername });
+      loadUsers();
+    };
+
+    async function logout() {
+      await apiCall({ action: "logout", token: adminToken });
+      sessionStorage.removeItem("gp_admin_token");
+      location.reload();
+    }
+
+    document.getElementById("btnLogout").addEventListener("click", logout);
+    document.getElementById("btnRefresh").addEventListener("click", loadUsers);
+
+    if (adminToken) showDashboard();
+  </script>
+</body>
+</html>
