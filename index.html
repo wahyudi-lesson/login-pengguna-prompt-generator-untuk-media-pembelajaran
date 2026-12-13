@@ -43,7 +43,7 @@
     .suspended { background: #fee2e2; color: #991b1b; }
     .map-link { color: #4f46e5; text-decoration: none; font-weight: 600; font-size: 0.78rem; }
     .map-link:hover { text-decoration: underline; }
-    .msg { font-size: 0.82rem; margin-top: 10px; }
+    .msg { font-size: 0.82rem; margin-top: 10px; word-break: break-word; }
   </style>
 </head>
 <body>
@@ -52,10 +52,10 @@
   <div id="loginView" class="login-box">
     <h1>Portal Admin Terpisah</h1>
     <p class="sub">Kelola akun guru, setujui pendaftar baru, import massal, dan pantau aktivitas.</p>
-    <div class="field"><label>Username Admin</label><input type="text" id="admUser" placeholder="admin" /></div>
-    <div class="field"><label>Password</label><input type="password" id="admPass" placeholder="••••••••" /></div>
-    <button class="btn-primary" id="btnAdminLogin">Masuk sebagai Admin</button>
-    <button class="btn-outline" id="btnInitFirst" style="width:100%; margin-top:8px;">Setup Admin Pertama Kali</button>
+    <div class="field"><label for="admUser">Username Admin</label><input type="text" id="admUser" placeholder="admin" autocomplete="username" /></div>
+    <div class="field"><label for="admPass">Password</label><input type="password" id="admPass" placeholder="••••••••" autocomplete="current-password" /></div>
+    <button type="button" class="btn-primary" id="btnAdminLogin">Masuk sebagai Admin</button>
+    <button type="button" class="btn-outline" id="btnInitFirst" style="width:100%; margin-top:8px;">Setup Admin Pertama Kali</button>
     <div id="loginMsg" class="msg" style="color:#dc2626;"></div>
   </div>
 
@@ -66,7 +66,7 @@
         <h1>Dashboard Manajemen Pengguna &amp; Persetujuan</h1>
         <p class="sub" style="margin:0;">Pendaftar baru berstatus <strong>pending</strong> hingga Anda klik tombol <strong>Setujui</strong>.</p>
       </div>
-      <button class="btn-outline" id="btnLogout">Keluar</button>
+      <button type="button" class="btn-outline" id="btnLogout">Keluar</button>
     </div>
 
     <div class="two-col">
@@ -78,7 +78,7 @@
           <div><label>Username / Email</label><input type="text" id="newUser" placeholder="siti.guru" /></div>
           <div><label>Password</label><input type="text" id="newPass" placeholder="guru123" /></div>
           <div><label>Peran</label><select id="newRole"><option value="user">Guru</option><option value="admin">Admin</option></select></div>
-          <button class="btn-primary" id="btnAddUser" style="width:auto;">+ Tambah</button>
+          <button type="button" class="btn-primary" id="btnAddUser" style="width:auto;">+ Tambah</button>
         </div>
         <div id="dashMsg" class="msg" style="color:#059669;"></div>
       </div>
@@ -106,7 +106,7 @@
         <h2 style="font-size:1rem;">Daftar Akun Terdaftar (<span id="userCount">0</span>)</h2>
         <div style="display:flex; gap:8px;">
           <input type="text" id="searchUser" placeholder="Cari nama/username..." style="padding:6px 10px; font-size:0.82rem; width:210px;" />
-          <button class="btn-outline btn-sm" id="btnRefresh">Muat Ulang</button>
+          <button type="button" class="btn-outline btn-sm" id="btnRefresh">Muat Ulang</button>
         </div>
       </div>
 
@@ -137,46 +137,90 @@
   </div>
 
   <script>
+    // PASTIKAN URL INI SAMA PERSIS DENGAN AUTH_SCRIPT_URL DI REPOSITORY PENGGUNA
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwW0Sz6uvWY-CQLUfB_HMoHsJ0-v1631gYI3m-SyidIWw_eB6WPn6zm0VWLZ7DRMLbRtA/exec";
+
     let adminToken = sessionStorage.getItem("gp_admin_token") || "";
     let cachedUsers = [];
     let currentFilter = "all";
     let parsedCsvUsers = [];
 
     async function apiCall(payload) {
-      const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
-      return await res.json();
+      if (!SCRIPT_URL || SCRIPT_URL.includes("GANTI_DENGAN_URL")) {
+        return { ok: false, message: "Konfigurasi salah: SCRIPT_URL belum diisi dengan URL Web App Apps Script Anda." };
+      }
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const text = await res.text();
+        try {
+          return JSON.parse(text);
+        } catch (parseErr) {
+          return { ok: false, message: "Respons server bukan JSON valid. Pastikan Apps Script di-deploy dengan akses 'Anyone'." };
+        }
+      } catch (err) {
+        return { ok: false, message: "Gagal terhubung ke server Apps Script: " + err.message };
+      }
     }
 
-    document.getElementById("btnInitFirst").addEventListener("click", async () => {
-      const username = document.getElementById("admUser").value.trim();
-      const password = document.getElementById("admPass").value.trim();
-      const msg = document.getElementById("loginMsg");
+    const btnInitFirst = document.getElementById("btnInitFirst");
+    const btnAdminLogin = document.getElementById("btnAdminLogin");
+    const admUserInput = document.getElementById("admUser");
+    const admPassInput = document.getElementById("admPass");
+    const loginMsg = document.getElementById("loginMsg");
+
+    btnInitFirst.addEventListener("click", async () => {
+      const username = admUserInput.value.trim();
+      const password = admPassInput.value.trim();
       if (!username || !password) {
-        msg.textContent = "Isi username dan password di atas terlebih dahulu.";
+        loginMsg.style.color = "#dc2626";
+        loginMsg.textContent = "Isi username dan password di atas terlebih dahulu.";
         return;
       }
-      msg.textContent = "Mendaftarkan admin pertama...";
+      btnInitFirst.disabled = true;
+      loginMsg.style.color = "#475569";
+      loginMsg.textContent = "Mendaftarkan admin pertama...";
       const res = await apiCall({ action: "init_admin", username, password, nama: "Super Admin" });
-      msg.style.color = res.ok ? "#059669" : "#dc2626";
-      msg.textContent = res.message;
+      btnInitFirst.disabled = false;
+      loginMsg.style.color = res.ok ? "#059669" : "#dc2626";
+      loginMsg.textContent = res.message;
     });
 
-    document.getElementById("btnAdminLogin").addEventListener("click", async () => {
-      const username = document.getElementById("admUser").value.trim();
-      const password = document.getElementById("admPass").value.trim();
-      const msg = document.getElementById("loginMsg");
-      msg.style.color = "#475569";
-      msg.textContent = "Memverifikasi akun admin...";
+    async function handleAdminLogin() {
+      const username = admUserInput.value.trim();
+      const password = admPassInput.value.trim();
+      if (!username || !password) {
+        loginMsg.style.color = "#dc2626";
+        loginMsg.textContent = "Harap isi username dan password admin.";
+        return;
+      }
+
+      btnAdminLogin.disabled = true;
+      btnAdminLogin.textContent = "Memverifikasi...";
+      loginMsg.style.color = "#475569";
+      loginMsg.textContent = "Memverifikasi akun admin...";
+
       const res = await apiCall({ action: "login", username, password, role: "admin" });
-      if (res.ok) {
+
+      btnAdminLogin.disabled = false;
+      btnAdminLogin.textContent = "Masuk sebagai Admin";
+
+      if (res.ok && res.token) {
         adminToken = res.token;
         sessionStorage.setItem("gp_admin_token", adminToken);
+        loginMsg.textContent = "";
         showDashboard();
       } else {
-        msg.style.color = "#dc2626";
-        msg.textContent = res.message;
+        loginMsg.style.color = "#dc2626";
+        loginMsg.textContent = res.message || "Login admin gagal.";
       }
+    }
+
+    btnAdminLogin.addEventListener("click", handleAdminLogin);
+    admPassInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleAdminLogin();
     });
 
     function showDashboard() {
@@ -186,9 +230,19 @@
     }
 
     async function loadUsers() {
+      const tbody = document.getElementById("userTableBody");
+      tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b;">Memuat daftar pengguna...</td></tr>`;
+
       const res = await apiCall({ action: "admin_list_users", token: adminToken });
-      if (!res.ok) { logout(); return; }
-      cachedUsers = res.users;
+      if (!res.ok) {
+        sessionStorage.removeItem("gp_admin_token");
+        document.getElementById("dashView").style.display = "none";
+        document.getElementById("loginView").style.display = "block";
+        loginMsg.style.color = "#dc2626";
+        loginMsg.textContent = res.message || "Sesi berakhir, silakan login ulang.";
+        return;
+      }
+      cachedUsers = res.users || [];
       updateCounts();
       renderUserTable();
     }
@@ -227,14 +281,19 @@
       const tbody = document.getElementById("userTableBody");
       tbody.innerHTML = "";
 
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#64748b;">Tidak ada data pengguna yang sesuai filter.</td></tr>`;
+        return;
+      }
+
       filtered.forEach(u => {
         const deviceInfo = u.devices && u.devices.length
           ? u.devices.map(d => `<div><strong>${d.label}</strong><br><span style="font-size:0.72rem;color:#64748b;">${d.id}</span></div>`).join("")
           : `<span style="color:#94a3b8;">Belum terikat</span>`;
 
         const actionBtn = u.status === "pending"
-          ? `<button class="btn-success btn-sm" onclick="toggleUser('${u.username}')">Setujui</button>`
-          : `<button class="btn-outline btn-sm" onclick="toggleUser('${u.username}')">${u.status === "active" ? "Nonaktifkan" : "Aktifkan"}</button>`;
+          ? `<button type="button" class="btn-success btn-sm" onclick="toggleUser('${u.username}')">Setujui</button>`
+          : `<button type="button" class="btn-outline btn-sm" onclick="toggleUser('${u.username}')">${u.status === "active" ? "Nonaktifkan" : "Aktifkan"}</button>`;
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -245,9 +304,9 @@
           <td>${deviceInfo}</td>
           <td style="display:flex; gap:5px; flex-wrap:wrap; max-width:225px;">
             ${actionBtn}
-            <button class="btn-info btn-sm" onclick="resetDevices('${u.username}')">Reset Gawai</button>
-            <button class="btn-warn btn-sm" onclick="resetPass('${u.username}')">Reset Sandi</button>
-            <button class="btn-danger btn-sm" onclick="deleteUser('${u.username}')">Hapus</button>
+            <button type="button" class="btn-info btn-sm" onclick="resetDevices('${u.username}')">Reset Gawai</button>
+            <button type="button" class="btn-warn btn-sm" onclick="resetPass('${u.username}')">Reset Sandi</button>
+            <button type="button" class="btn-danger btn-sm" onclick="deleteUser('${u.username}')">Hapus</button>
           </td>
         `;
         tbody.appendChild(tr);
@@ -304,7 +363,6 @@
           return;
         }
 
-        // Deteksi pemisah koma (,) atau titik koma (;) dari Excel Indonesia
         const delimiter = lines[0].includes(";") ? ";" : ",";
 
         for (let i = 1; i < lines.length; i++) {
@@ -381,7 +439,8 @@
     });
 
     window.toggleUser = async (targetUsername) => {
-      await apiCall({ action: "admin_toggle_status", token: adminToken, targetUsername });
+      const res = await apiCall({ action: "admin_toggle_status", token: adminToken, targetUsername });
+      if (!res.ok) alert(res.message);
       loadUsers();
     };
 
@@ -401,7 +460,8 @@
 
     window.deleteUser = async (targetUsername) => {
       if (!confirm("Yakin ingin menghapus akun " + targetUsername + " secara permanen?")) return;
-      await apiCall({ action: "admin_delete_user", token: adminToken, targetUsername });
+      const res = await apiCall({ action: "admin_delete_user", token: adminToken, targetUsername });
+      if (!res.ok) alert(res.message);
       loadUsers();
     };
 
