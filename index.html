@@ -3,34 +3,43 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portal Admin — Manajemen Pengguna & Pemantauan Login</title>
+  <title>Portal Admin — Manajemen Pengguna, Persetujuan & Import Massal</title>
   <style>
     :root { --bg: #f1f5f9; --card: #ffffff; --primary: #4f46e5; --border: #e2e8f0; --text: #0f172a; --muted: #64748b; }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 24px; line-height: 1.5; }
     .login-box { max-width: 410px; margin: 60px auto; background: var(--card); padding: 28px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid var(--border); }
-    .dashboard { max-width: 1180px; margin: 0 auto; display: none; }
+    .dashboard { max-width: 1200px; margin: 0 auto; display: none; }
     h1 { font-size: 1.25rem; margin-bottom: 4px; }
     p.sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 18px; }
     .field { margin-bottom: 12px; }
     label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; }
-    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
+    input[type="text"], input[type="password"], select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; background: #fff; }
     button { padding: 10px 15px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
     button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-success { background: #059669; color: #fff; }
     .btn-sm { padding: 5px 9px; font-size: 0.75rem; }
     .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
     .btn-info { background: #e0e7ff; color: #3730a3; }
     .btn-warn { background: #fef3c7; color: #92400e; }
     .btn-danger { background: #fee2e2; color: #b91c1c; }
     .card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+    .two-col { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 20px; }
+    @media (max-width: 920px) { .two-col { grid-template-columns: 1fr; } }
     .grid-form { display: grid; grid-template-columns: 1.2fr 1fr 1fr 0.8fr auto; gap: 10px; align-items: end; }
     @media (max-width: 820px) { .grid-form { grid-template-columns: 1fr; } }
+    .import-box { background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 10px; padding: 14px; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .filter-pill { background: #f1f5f9; color: #475569; border: 1px solid var(--border); padding: 5px 12px; border-radius: 99px; font-size: 0.78rem; }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     table { width: 100%; border-collapse: collapse; font-size: 0.83rem; margin-top: 12px; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { background: #f8fafc; font-size: 0.74rem; text-transform: uppercase; color: var(--muted); }
-    .badge { padding: 3px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; display: inline-block; }
+    .badge { padding: 3px 9px; border-radius: 99px; font-size: 0.72rem; font-weight: 600; display: inline-block; }
     .active { background: #dcfce7; color: #166534; }
+    .pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
     .suspended { background: #fee2e2; color: #991b1b; }
     .map-link { color: #4f46e5; text-decoration: none; font-weight: 600; font-size: 0.78rem; }
     .map-link:hover { text-decoration: underline; }
@@ -42,7 +51,7 @@
   <!-- LAYAR LOGIN ADMIN -->
   <div id="loginView" class="login-box">
     <h1>Portal Admin Terpisah</h1>
-    <p class="sub">Kelola akun guru, pantau lokasi &amp; jumlah login, serta atur batas gawai.</p>
+    <p class="sub">Kelola akun guru, setujui pendaftar baru, import massal, dan pantau aktivitas.</p>
     <div class="field"><label>Username Admin</label><input type="text" id="admUser" placeholder="admin" /></div>
     <div class="field"><label>Password</label><input type="password" id="admPass" placeholder="••••••••" /></div>
     <button class="btn-primary" id="btnAdminLogin">Masuk sebagai Admin</button>
@@ -54,32 +63,61 @@
   <div id="dashView" class="dashboard">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:18px;">
       <div>
-        <h1>Dashboard Manajemen Pengguna &amp; Aktivitas</h1>
-        <p class="sub" style="margin:0;">Setiap akun guru otomatis dikunci pada gawai pertama yang digunakan untuk login.</p>
+        <h1>Dashboard Manajemen Pengguna &amp; Persetujuan</h1>
+        <p class="sub" style="margin:0;">Pendaftar baru berstatus <strong>pending</strong> hingga Anda klik tombol <strong>Setujui</strong>.</p>
       </div>
       <button class="btn-outline" id="btnLogout">Keluar</button>
     </div>
 
-    <div class="card">
-      <h2 style="font-size:1rem; margin-bottom:12px;">Daftarkan Akun Guru Baru</h2>
-      <div class="grid-form">
-        <div><label>Nama Lengkap</label><input type="text" id="newNama" placeholder="Dra. Siti Aminah" /></div>
-        <div><label>Username / Email</label><input type="text" id="newUser" placeholder="siti.guru" /></div>
-        <div><label>Password</label><input type="text" id="newPass" placeholder="guru123" /></div>
-        <div><label>Peran</label><select id="newRole"><option value="user">Guru (User)</option><option value="admin">Admin</option></select></div>
-        <button class="btn-primary" id="btnAddUser" style="width:auto;">+ Daftarkan</button>
+    <div class="two-col">
+      <!-- TAMBAH SATUAN -->
+      <div class="card" style="margin-bottom:0;">
+        <h2 style="font-size:1rem; margin-bottom:12px;">Tambah Pengguna Satuan</h2>
+        <div class="grid-form">
+          <div><label>Nama Lengkap</label><input type="text" id="newNama" placeholder="Dra. Siti Aminah" /></div>
+          <div><label>Username / Email</label><input type="text" id="newUser" placeholder="siti.guru" /></div>
+          <div><label>Password</label><input type="text" id="newPass" placeholder="guru123" /></div>
+          <div><label>Peran</label><select id="newRole"><option value="user">Guru</option><option value="admin">Admin</option></select></div>
+          <button class="btn-primary" id="btnAddUser" style="width:auto;">+ Tambah</button>
+        </div>
+        <div id="dashMsg" class="msg" style="color:#059669;"></div>
       </div>
-      <div id="dashMsg" class="msg" style="color:#059669;"></div>
+
+      <!-- IMPORT MASSAL CSV -->
+      <div class="card" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h2 style="font-size:1rem;">Import Massal (CSV)</h2>
+          <button type="button" class="btn-info btn-sm" id="btnDownloadTemplate">Unduh Template CSV</button>
+        </div>
+        <div class="import-box">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="font-size:0.82rem; width:100%;" />
+          <div id="csvPreviewText" style="font-size:0.78rem; color:#475569; margin-top:8px;">
+            Format kolom: <code>nama_lengkap, username, password, role</code>
+          </div>
+          <button type="button" class="btn-primary btn-sm" id="btnRunImport" style="margin-top:10px;" disabled>Unggah &amp; Import Data</button>
+        </div>
+        <div id="importMsg" class="msg" style="color:#059669;"></div>
+      </div>
     </div>
 
-    <div class="card">
+    <!-- DAFTAR PENGGUNA -->
+    <div class="card" style="margin-top:20px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <h2 style="font-size:1rem;">Daftar Akun &amp; Log Aktivitas (<span id="userCount">0</span>)</h2>
+        <h2 style="font-size:1rem;">Daftar Akun Terdaftar (<span id="userCount">0</span>)</h2>
         <div style="display:flex; gap:8px;">
           <input type="text" id="searchUser" placeholder="Cari nama/username..." style="padding:6px 10px; font-size:0.82rem; width:210px;" />
           <button class="btn-outline btn-sm" id="btnRefresh">Muat Ulang</button>
         </div>
       </div>
+
+      <!-- Filter Status -->
+      <div class="filter-bar" id="statusFilterBar">
+        <button type="button" class="filter-pill active" data-filter="all">Semua (<span id="cntAll">0</span>)</button>
+        <button type="button" class="filter-pill" data-filter="pending">Menunggu Persetujuan (<span id="cntPending">0</span>)</button>
+        <button type="button" class="filter-pill" data-filter="active">Aktif (<span id="cntActive">0</span>)</button>
+        <button type="button" class="filter-pill" data-filter="suspended">Nonaktif (<span id="cntSuspended">0</span>)</button>
+      </div>
+
       <div style="overflow-x:auto;">
         <table>
           <thead>
@@ -99,9 +137,11 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwW0Sz6uvWY-CQLUfB_HMoHsJ0-v1631gYI3m-SyidIWw_eB6WPn6zm0VWLZ7DRMLbRtA/exec";
+    const SCRIPT_URL = "GANTI_DENGAN_URL_APPS_SCRIPT_ANDA";
     let adminToken = sessionStorage.getItem("gp_admin_token") || "";
     let cachedUsers = [];
+    let currentFilter = "all";
+    let parsedCsvUsers = [];
 
     async function apiCall(payload) {
       const res = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(payload) });
@@ -149,7 +189,15 @@
       const res = await apiCall({ action: "admin_list_users", token: adminToken });
       if (!res.ok) { logout(); return; }
       cachedUsers = res.users;
+      updateCounts();
       renderUserTable();
+    }
+
+    function updateCounts() {
+      document.getElementById("cntAll").textContent = cachedUsers.length;
+      document.getElementById("cntPending").textContent = cachedUsers.filter(u => u.status === "pending").length;
+      document.getElementById("cntActive").textContent = cachedUsers.filter(u => u.status === "active").length;
+      document.getElementById("cntSuspended").textContent = cachedUsers.filter(u => u.status === "suspended").length;
     }
 
     function formatLocationCell(locStr) {
@@ -161,12 +209,20 @@
       return `<span style="color:#64748b;">${locStr}</span>`;
     }
 
+    function getStatusLabel(status) {
+      if (status === "pending") return "Menunggu Persetujuan";
+      if (status === "active") return "Aktif";
+      return "Nonaktif";
+    }
+
     function renderUserTable() {
       const keyword = document.getElementById("searchUser").value.trim().toLowerCase();
-      const filtered = cachedUsers.filter(u =>
-        String(u.nama).toLowerCase().includes(keyword) ||
-        String(u.username).toLowerCase().includes(keyword)
-      );
+      const filtered = cachedUsers.filter(u => {
+        const matchFilter = currentFilter === "all" || u.status === currentFilter;
+        const matchSearch = String(u.nama).toLowerCase().includes(keyword) || String(u.username).toLowerCase().includes(keyword);
+        return matchFilter && matchSearch;
+      });
+
       document.getElementById("userCount").textContent = filtered.length;
       const tbody = document.getElementById("userTableBody");
       tbody.innerHTML = "";
@@ -176,15 +232,19 @@
           ? u.devices.map(d => `<div><strong>${d.label}</strong><br><span style="font-size:0.72rem;color:#64748b;">${d.id}</span></div>`).join("")
           : `<span style="color:#94a3b8;">Belum terikat</span>`;
 
+        const actionBtn = u.status === "pending"
+          ? `<button class="btn-success btn-sm" onclick="toggleUser('${u.username}')">Setujui</button>`
+          : `<button class="btn-outline btn-sm" onclick="toggleUser('${u.username}')">${u.status === "active" ? "Nonaktifkan" : "Aktifkan"}</button>`;
+
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${u.nama}</strong><br><code>${u.username}</code> (${u.role})</td>
-          <td><span class="badge ${u.status}">${u.status}</span></td>
+          <td><span class="badge ${u.status}">${getStatusLabel(u.status)}</span></td>
           <td><strong>${u.loginCount}x</strong></td>
           <td><div style="font-size:0.76rem;color:#475569;margin-bottom:2px;">${u.lastLogin}</div>${formatLocationCell(u.lastLocation)}</td>
           <td>${deviceInfo}</td>
-          <td style="display:flex; gap:5px; flex-wrap:wrap; max-width:210px;">
-            <button class="btn-outline btn-sm" onclick="toggleUser('${u.username}')">${u.status === 'active' ? 'Nonaktifkan' : 'Aktifkan'}</button>
+          <td style="display:flex; gap:5px; flex-wrap:wrap; max-width:225px;">
+            ${actionBtn}
             <button class="btn-info btn-sm" onclick="resetDevices('${u.username}')">Reset Gawai</button>
             <button class="btn-warn btn-sm" onclick="resetPass('${u.username}')">Reset Sandi</button>
             <button class="btn-danger btn-sm" onclick="deleteUser('${u.username}')">Hapus</button>
@@ -194,7 +254,111 @@
       });
     }
 
+    document.querySelectorAll(".filter-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderUserTable();
+      });
+    });
+
     document.getElementById("searchUser").addEventListener("input", renderUserTable);
+
+    /* ================= FITUR TEMPLATE & IMPORT CSV ================= */
+
+    document.getElementById("btnDownloadTemplate").addEventListener("click", () => {
+      const csvSample = [
+        "nama_lengkap,username,password,role",
+        "Budi Santoso S.Pd.,budi.guru,guru1234,user",
+        "Rina Marlina M.Pd.,rina.ipa,guru1234,user",
+        "Ahmad Fauzi S.Kom.,ahmad.tik,guru1234,user"
+      ].join("\n");
+
+      const blob = new Blob([csvSample], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "template_pengguna.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      const previewEl = document.getElementById("csvPreviewText");
+      const btnRun = document.getElementById("btnRunImport");
+      parsedCsvUsers = [];
+      btnRun.disabled = true;
+
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const text = ev.target.result || "";
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) {
+          previewEl.textContent = "Berkas CSV kosong atau hanya berisi baris judul.";
+          return;
+        }
+
+        // Deteksi pemisah koma (,) atau titik koma (;) dari Excel Indonesia
+        const delimiter = lines[0].includes(";") ? ";" : ",";
+
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(delimiter).map(c => c.replace(/^"|"$/g, "").trim());
+          if (cols.length >= 3 && cols[1] && cols[2]) {
+            parsedCsvUsers.push({
+              nama: cols[0] || cols[1],
+              username: cols[1],
+              password: cols[2],
+              role: (cols[3] || "user").toLowerCase()
+            });
+          }
+        }
+
+        if (parsedCsvUsers.length > 0) {
+          previewEl.innerHTML = `<strong style="color:#059669;">Siap import ${parsedCsvUsers.length} pengguna</strong> (Contoh pertama: ${parsedCsvUsers[0].nama} — <code>${parsedCsvUsers[0].username}</code>)`;
+          btnRun.disabled = false;
+        } else {
+          previewEl.innerHTML = `<span style="color:#dc2626;">Format tidak terbaca. Pastikan menggunakan template CSV yang disediakan.</span>`;
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btnRunImport").addEventListener("click", async () => {
+      if (!parsedCsvUsers.length) return;
+      const btnRun = document.getElementById("btnRunImport");
+      const msg = document.getElementById("importMsg");
+
+      btnRun.disabled = true;
+      btnRun.textContent = "Mengimport...";
+      msg.style.color = "#475569";
+      msg.textContent = "Sedang memproses data ke Google Sheets...";
+
+      const res = await apiCall({
+        action: "admin_import_users",
+        token: adminToken,
+        users: parsedCsvUsers
+      });
+
+      btnRun.textContent = "Unggah & Import Data";
+      msg.style.color = res.ok ? "#059669" : "#dc2626";
+      msg.textContent = res.message;
+
+      if (res.ok) {
+        document.getElementById("csvFileInput").value = "";
+        parsedCsvUsers = [];
+        loadUsers();
+      } else {
+        btnRun.disabled = false;
+      }
+    });
+
+    /* ================= AKSI SATUAN ================= */
 
     document.getElementById("btnAddUser").addEventListener("click", async () => {
       const nama = document.getElementById("newNama").value.trim();
@@ -222,7 +386,7 @@
     };
 
     window.resetDevices = async (targetUsername) => {
-      if (!confirm("Reset ikatan gawai untuk " + targetUsername + "? Guru tersebut akan bisa login dari gawai baru.")) return;
+      if (!confirm("Reset ikatan gawai untuk " + targetUsername + "?")) return;
       const res = await apiCall({ action: "admin_reset_devices", token: adminToken, targetUsername });
       alert(res.message);
       loadUsers();
